@@ -1,40 +1,27 @@
+import { GoogleGenAI } from '@google/genai';
+
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    if (req.method !== 'POST') {
+        return res.status(405).json({ error: 'Method not allowed' });
+    }
 
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
-  }
+    const apiKey = process.env.GEMINI_API_KEY;
 
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
+    if (!apiKey) {
+        return res.status(500).json({ error: 'Vercel లో API Key యాడ్ చేయలేదు మామా!' });
+    }
 
-  const { message } = req.body;
-  const apiKey = process.env.GEMINI_API_KEY;
+    try {
+        const { prompt } = req.body;
+        const ai = new GoogleGenAI({ apiKey: apiKey });
 
-  if (!apiKey) {
-    return res.status(500).json({ error: 'API Key missing in Vercel settings!' });
-  }
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash',
+            contents: prompt,
+        });
 
-  try {
-    const response = await fetch(
-      `https://googleapis.com{apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: message }] }]
-        })
-      }
-    );
-
-    const data = await response.json();
-    const aiResponse = data.candidates?.[0]?.content?.parts?.[0]?.text || "సరిగ్గా రెస్పాన్స్ రాలేదు మచ్చా!";
-    
-    return res.status(200).json({ reply: aiResponse });
-  } catch (error) {
-    return res.status(500).json({ error: error.message });
-  }
-        }
+        return res.status(200).json({ text: response.text });
+    } catch (error) {
+        return res.status(500).json({ error: error.message });
+    }
+}
