@@ -11,7 +11,7 @@ export default async function handler(req, res) {
     try {
         const { prompt } = req.body;
 
-        // ఎక్స్‌ట్రా ప్యాకేజీలు లేకుండా డైరెక్ట్‌గా గూగుల్ API కి రిక్వెస్ట్ పంపడం
+        // లేటెస్ట్ గూగుల్ జెమిని ప్రొడక్షన్ API యుఆర్‌ఎల్
         const response = await fetch(`https://googleapis.com{apiKey}`, {
             method: "POST",
             headers: {
