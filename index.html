@@ -3,65 +3,57 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>జెమిని AI చాట్ బాట్</title>
+    <title>AI చాట్ బాట్</title>
     <style>
-        body { font-family: Arial, sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .chat-container { width: 100%; max-width: 400px; background: white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); border-radius: 10px; display: flex; flex-direction: column; height: 80vh; overflow: hidden; }
-        .chat-header { background: #007fff; color: white; padding: 15px; text-align: center; font-weight: bold; }
-        .chat-box { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-        .message { padding: 10px; border-radius: 8px; max-width: 80%; word-wrap: break-word; }
-        .user { background: #007fff; color: white; align-self: flex-end; }
-        .bot { background: #e4e6eb; color: black; align-self: flex-start; }
-        .input-area { display: flex; border-top: 1px solid #ddd; padding: 10px; background: #fff; }
-        input { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 5px; outline: none; }
-        button { background: #007fff; color: white; border: none; padding: 10px 15px; margin-left: 5px; border-radius: 5px; cursor: pointer; }
+        body { font-family: Arial, sans-serif; background-color: #e5ddd5; display: flex; flex-direction: column; height: 100vh; margin: 0; }
+        #chatBox { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .msg { max-width: 70%; padding: 10px 15px; border-radius: 10px; font-size: 16px; word-wrap: break-word; }
+        .user-message { background-color: #dcf8c6; align-self: flex-end; }
+        .bot-message { background-color: white; align-self: flex-start; border: 1px solid #ddd; }
+        .input-container { display: flex; padding: 10px; background-color: #f0f0f0; border-top: 1px solid #ccc; }
+        #userInput { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 20px; outline: none; font-size: 16px; }
+        #sendButton { background-color: #075e54; color: white; border: none; padding: 10px 20px; margin-left: 10px; border-radius: 20px; cursor: pointer; font-size: 16px; }
     </style>
 </head>
 <body>
-
-<div class="chat-container">
-    <div class="chat-header">జెమిని AI అసిస్టెంట్</div>
-    <div class="chat-box" id="chatBox">
-        <div class="message bot">హాయ్ మచ్చా! నేనే జెమిని AI ని. ఏదైనా అడుగు చెప్తా!</div>
+    <div id="chatBox">
+        <div class="msg bot-message">హలో మామా! నేను రెడీ. ఏదైనా అడుగు చెప్తా!</div>
     </div>
-    <div class="input-area">
-        <input type="text" id="userInput" placeholder="ఇక్కడ టైప్ చెయ్...">
-        <button onclick="sendMessage()">Send</button>
+    <div class="input-container">
+        <input type="text" id="userInput" placeholder="ఇక్కడ టైప్ చెయ్..." onkeypress="handleKeyPress(event)">
+        <button id="sendButton" onclick="sendMessage()">Send</button>
     </div>
-</div>
+    <script>
+        async function sendMessage() {
+            const inputField = document.getElementById("userInput");
+            const messageText = inputField.value.trim();
+            if (messageText === "") return;
 
-<script>
-    async function sendMessage() {
-        const input = document.getElementById('userInput');
-        const chatBox = document.getElementById('chatBox');
-        const text = input.value.trim();
-        if (!text) return;
+            appendMessage(messageText, "user-message");
+            inputField.value = "";
+            const loadingId = appendMessage("ఆలోచిస్తున్నాను మామా...", "bot-message");
 
-        // యూజర్ మెసేజ్ స్క్రీన్‌పై చూపించడం
-        chatBox.innerHTML += `<div class="message user">${text}</div>`;
-        input.value = '';
-        chatBox.scrollTop = chatBox.scrollHeight;
-
-        // లోడింగ్ అని చూపించడం
-        const loadingId = 'loading-' + Date.now();
-        chatBox.innerHTML += `<div class="message bot" id="${loadingId}">ఆలోచిస్తున్నా...</div>`;
-        chatBox.scrollTop = chatBox.scrollHeight;
-
-        try {
-            // మనం రాసిన Vercel Serverless Function (/api/chat) కి రిక్వెస్ట్ పంపడం
-            const response = await fetch('/api/chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message: text })
-            });
-            const data = await response.json();
-            
-            document.getElementById(loadingId).innerText = data.reply || data.error;
-        } catch (error) {
-            document.getElementById(loadingId).innerText = "కనెక్ట్ అవ్వడంలో ప్రాబ్లం వచ్చింది మచ్చా!";
+            try {
+                const response = await fetch("/api/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ prompt: messageText })
+                });
+                const data = await response.json();
+                document.getElementById(loadingId).innerText = data.text || "సారీ మామా, సర్వర్ నుండి తప్పుడు రెస్పాన్స్ వచ్చింది!";
+            } catch (error) {
+                document.getElementById(loadingId).innerText = "సర్వర్ కనెక్ట్ అవ్వడం లేదు మామా!";
+            }
         }
-        chatBox.scrollTop = chatBox.scrollHeight;
-    }
-</script>
+        function handleKeyPress(event) { if (event.key === "Enter") { sendMessage(); } }
+        function appendMessage(text, className) {
+            const chatBox = document.getElementById("chatBox");
+            const messageDiv = document.createElement("div");
+            const uniqueId = "msg-" + Date.now();
+            messageDiv.id = uniqueId; messageDiv.className = `msg ${className}`; messageDiv.innerText = text;
+            chatBox.appendChild(messageDiv); chatBox.scrollTop = chatBox.scrollHeight;
+            return uniqueId;
+        }
+    </script>
 </body>
 </html>
