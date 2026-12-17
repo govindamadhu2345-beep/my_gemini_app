@@ -1,59 +1,598 @@
 <!DOCTYPE html>
-<html lang="te">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI చాట్ బాట్</title>
-    <style>
-        body { font-family: Arial, sans-serif; background-color: #e5ddd5; display: flex; flex-direction: column; height: 100vh; margin: 0; }
-        #chatBox { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-        .msg { max-width: 70%; padding: 10px 15px; border-radius: 10px; font-size: 16px; word-wrap: break-word; }
-        .user-message { background-color: #dcf8c6; align-self: flex-end; }
-        .bot-message { background-color: white; align-self: flex-start; border: 1px solid #ddd; }
-        .input-container { display: flex; padding: 10px; background-color: #f0f0f0; border-top: 1px solid #ccc; }
-        #userInput { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 20px; outline: none; font-size: 16px; }
-        #sendButton { background-color: #075e54; color: white; border: none; padding: 10px 20px; margin-left: 10px; border-radius: 20px; cursor: pointer; font-size: 16px; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EduAI Hub - B.Tech Learning</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface2: #334155;
+      --primary: #3b82f6;
+      --primary-glow: rgba(59, 130, 246, 0.35);
+      --accent: #10b981;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    html, body { height: 100%; width: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
+
+    .page { display: none; height: 100%; width: 100%; flex-direction: column; }
+    .page.active { display: flex; }
+
+    /* Center Auth / Profile Cards */
+    .center-wrap {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: 20px; background: radial-gradient(circle at top, #1e3a8a 0%, #0f172a 60%);
+      overflow-y: auto;
+    }
+    .card {
+      width: 100%; max-width: 420px; background: rgba(30, 41, 59, 0.92);
+      border: 1px solid var(--border); border-radius: 20px; padding: 26px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .brand { text-align: center; margin-bottom: 22px; }
+    .brand .logo {
+      width: 58px; height: 58px; margin: 0 auto 12px; border-radius: 16px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: flex; align-items: center; justify-content: center; font-size: 28px;
+      box-shadow: 0 10px 25px var(--primary-glow);
+    }
+    .brand h1 { font-size: 24px; font-weight: 700; }
+    .brand p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    .btn {
+      width: 100%; border: none; border-radius: 12px; padding: 13px 16px;
+      font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-google { background: #ffffff; color: #0f172a; margin-top: 10px; }
+    .btn-google:active { transform: scale(0.98); }
+    .btn-primary {
+      background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff;
+      box-shadow: 0 6px 18px var(--primary-glow);
+    }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-success { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
+
+    .field { margin-bottom: 13px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    .field input, .field select {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px;
+      font-size: 14px; outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--primary); }
+
+    /* ================= DASHBOARD (SINGLE SCREEN) ================= */
+    .topbar {
+      height: 54px; flex-shrink: 0; background: var(--surface);
+      border-bottom: 1px solid var(--border); padding: 0 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .topbar select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 8px; font-size: 12px; outline: none;
+    }
+    .topbar-title { font-weight: 700; font-size: 16px; letter-spacing: 0.3px; }
+    .topbar-title span { color: var(--primary); }
+    .profile-btn {
+      background: var(--surface2); border: none; color: var(--text);
+      padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+
+    /* 4-Tab Bar */
+    .tabs {
+      height: 48px; flex-shrink: 0; background: #162032;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+    }
+    .tab {
+      background: none; border: none; color: var(--muted); font-size: 12px; font-weight: 600;
+      cursor: pointer; border-bottom: 3px solid transparent; transition: 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 4px;
+    }
+    .tab.active { color: #fff; border-bottom-color: var(--primary); background: rgba(59, 130, 246, 0.1); }
+
+    /* Dynamic Controls Strip */
+    .controls {
+      flex-shrink: 0; padding: 10px 12px; background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .ctrl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ctrl-row-3 { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+    .controls input, .controls select {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px;
+      font-size: 13px; outline: none;
+    }
+    .go-btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 10px;
+      padding: 0 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .mode-pills { display: flex; gap: 8px; }
+    .pill {
+      flex: 1; padding: 8px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Main Content Screen */
+    .screen {
+      flex: 1; overflow-y: auto; padding: 14px;
+      background: var(--bg); position: relative;
+    }
+    .output-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; min-height: 100%;
+      font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word;
+    }
+    .placeholder {
+      height: 100%; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; text-align: center; color: var(--muted); padding: 20px;
+    }
+    .placeholder .ico { font-size: 38px; margin-bottom: 10px; opacity: 0.8; }
+
+    /* Chat UI inside Screen */
+    .chat-wrap { display: flex; flex-direction: column; height: 100%; }
+    .chat-msgs { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; }
+    .msg {
+      max-width: 82%; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.4;
+      background: var(--surface); border: 1px solid var(--border); align-self: flex-start;
+    }
+    .msg.me { background: #1d4ed8; border-color: transparent; align-self: flex-end; }
+    .msg small { display: block; font-size: 10px; color: #93c5fd; margin-bottom: 3px; font-weight: 600; }
+    .chat-input-row { display: flex; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+    .chat-input-row input {
+      flex: 1; background: var(--surface); color: #fff; border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; font-size: 13px; outline: none;
+    }
+
+    /* Bottom Action Bar */
+    .bottombar {
+      height: 60px; flex-shrink: 0; background: var(--surface);
+      border-top: 1px solid var(--border); padding: 8px 12px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    }
+    .action-btn {
+      border: none; border-radius: 12px; font-size: 13px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+      color: #fff;
+    }
+    .voice-btn { background: linear-gradient(135deg, #2563eb, #4f46e5); }
+    .voice-btn.listening { background: var(--danger); animation: pulse 1s infinite; }
+    .cam-btn { background: linear-gradient(135deg, #059669, #0d9488); }
+
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.65; } 100% { opacity: 1; } }
+
+    /* Paywall Modal */
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
+      z-index: 99; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal.active { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 380px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 20px; padding: 24px 20px; text-align: center;
+    }
+    .price-tag {
+      font-size: 36px; font-weight: 800; color: var(--accent); margin: 10px 0 4px;
+    }
+    .trial-badge {
+      font-size: 11px; background: rgba(16, 185, 129, 0.15); color: #34d399;
+      padding: 3px 8px; border-radius: 20px; font-weight: 600;
+    }
+  </style>
 </head>
 <body>
-    <div id="chatBox">
-        <div class="msg bot-message">హలో మామా! నేను రెడీ. ఏదైనా అడుగు చెప్తా!</div>
-    </div>
-    <div class="input-container">
-        <input type="text" id="userInput" placeholder="ఇక్కడ టైప్ చెయ్..." onkeypress="handleKeyPress(event)">
-        <button id="sendButton" onclick="sendMessage()">Send</button>
-    </div>
-    <script>
-        async function sendMessage() {
-            const inputField = document.getElementById("userInput");
-            const messageText = inputField.value.trim();
-            if (messageText === "") return;
 
-            appendMessage(messageText, "user-message");
-            inputField.value = "";
-            const loadingId = appendMessage("ఆలోచిస్తున్నాను మామా...", "bot-message");
+  <!-- ================= PAGE 1: LOGIN ================= -->
+  <section id="page-login" class="page active">
+    <div class="center-wrap">
+      <div class="card">
+        <div class="brand">
+          <div class="logo">🎓</div>
+          <h1>EduAI Hub</h1>
+          <p>AI Notes • 60-Day Coding • Spoken English • Student Chat</p>
+        </div>
+        <div class="field">
+          <label>Enter Your Name / Student ID</label>
+          <input type="text" id="login-name" placeholder="Ex: Ramesh Kumar" />
+        </div>
+        <button class="btn btn-google" onclick="handleLogin()">
+          <span>G</span> Continue with Google
+        </button>
+        <p style="text-align:center; font-size:11px; color:var(--muted); margin-top:14px;">
+          Day 1 Free Trial • Zero PDFs • 100% AI Powered
+        </p>
+      </div>
+    </div>
+  </section>
 
-            try {
-                const response = await fetch("/api/chat", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ prompt: messageText })
-                });
-                const data = await response.json();
-                document.getElementById(loadingId).innerText = data.text || "సారీ మామా, సర్వర్ నుండి తప్పుడు రెస్పాన్స్ వచ్చింది!";
-            } catch (error) {
-                document.getElementById(loadingId).innerText = "సర్వర్ కనెక్ట్ అవ్వడం లేదు మామా!";
-            }
+  <!-- ================= PAGE 2: PROFILE SETUP ================= -->
+  <section id="page-profile" class="page">
+    <div class="center-wrap">
+      <div class="card">
+        <div class="brand" style="margin-bottom:16px;">
+          <h1 style="font-size:21px;">Student Profile</h1>
+          <p>Fresh syllabus & exact notes kosam details ivvandi</p>
+        </div>
+        <div class="field">
+          <label>Country</label>
+          <input type="text" id="prof-country" value="India" />
+        </div>
+        <div class="field">
+          <label>State</label>
+          <input type="text" id="prof-state" placeholder="Ex: Andhra Pradesh" />
+        </div>
+        <div class="field">
+          <label>University</label>
+          <input type="text" id="prof-uni" placeholder="Ex: JNTU Kakinada / AU / SVU" />
+        </div>
+        <div class="field">
+          <label>Group / Branch (Major)</label>
+          <select id="prof-branch">
+            <option value="CSE">B.Tech CSE</option>
+            <option value="ECE">B.Tech ECE</option>
+            <option value="EEE">B.Tech EEE</option>
+            <option value="Mechanical">B.Tech Mechanical</option>
+            <option value="Civil">B.Tech Civil</option>
+            <option value="IT / AI-ML">B.Tech IT / AI-ML</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Academic Year (Fresh Syllabus Year)</label>
+          <select id="prof-year">
+            <option value="2026-27">2026-27 (Latest)</option>
+            <option value="2025-26">2025-26</option>
+            <option value="2024-25">2024-25</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="saveProfile()">Save & Start Learning →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PAGE 3: SINGLE-SCREEN DASHBOARD ================= -->
+  <section id="page-dash" class="page">
+    <!-- Top Bar -->
+    <div class="topbar">
+      <select id="lang-select" title="Language">
+        <option value="Telugu + English (Simple)">తెలుగు + Eng</option>
+        <option value="English">English</option>
+        <option value="Telugu">తెలుగు</option>
+      </select>
+      <div class="topbar-title">Edu<span>AI</span> <span class="trial-badge" id="trial-status">Day 1 Free</span></div>
+      <button class="profile-btn" onclick="openProfile()">👤 Profile</button>
+    </div>
+
+    <!-- 4 Top Tabs -->
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('notes', this)">📚 AI Notes</button>
+      <button class="tab" onclick="switchTab('coding', this)">💻 Coding</button>
+      <button class="tab" onclick="switchTab('spoken', this)">🗣️ Spoken</button>
+      <button class="tab" onclick="switchTab('chat', this)">💬 Chat</button>
+    </div>
+
+    <!-- Dynamic Controls -->
+    <div class="controls" id="controls-area"></div>
+
+    <!-- Main Full Screen -->
+    <div class="screen" id="main-screen">
+      <div class="output-box" id="output-box">
+        <div class="placeholder">
+          <div class="ico">✨</div>
+          <div>Paina Subject & Topic enter chesi <b>Go</b> nokkandi, leda kindha <b>Voice / Camera</b> tho doubt adagandi!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Voice & Camera Bar -->
+    <div class="bottombar">
+      <button class="action-btn voice-btn" id="voice-btn" onclick="startVoice()">🎤 Voice Doubt</button>
+      <button class="action-btn cam-btn" onclick="document.getElementById('cam-input').click()">📷 Camera Scan</button>
+      <input type="file" id="cam-input" accept="image/*" capture="environment" style="display:none" onchange="handleCamera(this)" />
+    </div>
+  </section>
+
+  <!-- ================= PAYWALL MODAL (₹299) ================= -->
+  <div id="paywall-modal" class="modal">
+    <div class="modal-card">
+      <div style="font-size:38px;">🚀</div>
+      <h2 style="margin-top:8px;">Day 1 Free Trial Complete!</h2>
+      <p style="font-size:13px; color:var(--muted); margin-top:6px;">
+        AI Notes • 60-Day Coding • Spoken English & Live Chat — anni continue cheyandi.
+      </p>
+      <div class="price-tag">₹299 <span style="font-size:14px; color:var(--muted); font-weight:500;">/ month</span></div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:16px;">Day ki ₹10 kante takkuva!</p>
+      <a class="btn btn-success" style="text-decoration:none; margin-bottom:10px;"
+         href="https://wa.me/919542826012?text=Hi%2C%20I%20want%20to%20unlock%20EduAI%20Hub%20(₹299%2Fmonth)" target="_blank">
+        💳 Pay via WhatsApp / UPI
+      </a>
+      <button class="btn" style="background:var(--surface2); color:#fff; font-size:13px;" onclick="unlockWithCode()">
+        🔑 Already Paid? Enter Unlock Code
+      </button>
+    </div>
+  </div>
+
+  <script>
+    let currentTab = 'notes';
+    let chatMode = 'university';
+    let userData = JSON.parse(localStorage.getItem('eduai_user') || 'null');
+    let trialStart = Number(localStorage.getItem('eduai_trial_start') || 0);
+    let isPro = localStorage.getItem('eduai_pro') === 'true';
+
+    // Initialize App Flow
+    window.onload = () => {
+      if (!userData) {
+        showPage('page-login');
+      } else if (!userData.uni) {
+        showPage('page-profile');
+      } else {
+        initDashboard();
+      }
+    };
+
+    function showPage(id) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function handleLogin() {
+      const name = document.getElementById('login-name').value.trim() || 'Student';
+      userData = { name };
+      localStorage.setItem('eduai_user', JSON.stringify(userData));
+      if (!trialStart) {
+        trialStart = Date.now();
+        localStorage.setItem('eduai_trial_start', String(trialStart));
+      }
+      showPage('page-profile');
+    }
+
+    function saveProfile() {
+      userData = {
+        ...userData,
+        country: document.getElementById('prof-country').value.trim() || 'India',
+        state: document.getElementById('prof-state').value.trim() || 'Andhra Pradesh',
+        uni: document.getElementById('prof-uni').value.trim() || 'JNTU',
+        branch: document.getElementById('prof-branch').value,
+        academicYear: document.getElementById('prof-year').value
+      };
+      localStorage.setItem('eduai_user', JSON.stringify(userData));
+      initDashboard();
+    }
+
+    function openProfile() {
+      if (userData) {
+        document.getElementById('prof-country').value = userData.country || 'India';
+        document.getElementById('prof-state').value = userData.state || '';
+        document.getElementById('prof-uni').value = userData.uni || '';
+        document.getElementById('prof-branch').value = userData.branch || 'CSE';
+        document.getElementById('prof-year').value = userData.academicYear || '2026-27';
+      }
+      showPage('page-profile');
+    }
+
+    function initDashboard() {
+      showPage('page-dash');
+      updateTrialBadge();
+      renderControls();
+    }
+
+    function checkAccess() {
+      if (isPro) return true;
+      const elapsedHrs = (Date.now() - trialStart) / (1000 * 60 * 60);
+      if (elapsedHrs >= 24) {
+        document.getElementById('paywall-modal').classList.add('active');
+        return false;
+      }
+      return true;
+    }
+
+    function updateTrialBadge() {
+      const el = document.getElementById('trial-status');
+      if (isPro) {
+        el.textContent = 'PRO';
+        el.style.background = 'rgba(59,130,246,0.25)';
+        el.style.color = '#60a5fa';
+      } else {
+        const hrsLeft = Math.max(0, Math.ceil(24 - (Date.now() - trialStart) / (1000 * 60 * 60)));
+        el.textContent = hrsLeft > 0 ? `Trial: ${hrsLeft}h` : 'Expired';
+      }
+    }
+
+    function unlockWithCode() {
+      const code = prompt('Enter your Unlock Code:');
+      if (code && code.trim().toUpperCase() === 'EDUAI299') {
+        isPro = true;
+        localStorage.setItem('eduai_pro', 'true');
+        document.getElementById('paywall-modal').classList.remove('active');
+        updateTrialBadge();
+        alert('🎉 EduAI Hub PRO unlocked!');
+      } else if (code) {
+        alert('Invalid code! Please contact WhatsApp support.');
+      }
+    }
+
+    function switchTab(tab, btn) {
+      currentTab = tab;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      renderControls();
+
+      const screen = document.getElementById('main-screen');
+      if (tab === 'chat') {
+        renderChat();
+      } else {
+        screen.innerHTML = `<div class="output-box" id="output-box">
+          <div class="placeholder">
+            <div class="ico">${tab === 'notes' ? '📚' : tab === 'coding' ? '💻' : '🗣️'}</div>
+            <div>Paina options select chesi <b>Go / Load</b> nokkandi!</div>
+          </div>
+        </div>`;
+      }
+    }
+
+    function renderControls() {
+      const area = document.getElementById('controls-area');
+      const daysOpts = Array.from({ length: 60 }, (_, i) => `<option value="Day ${i+1}">Day ${i+1}</option>`).join('');
+
+      if (currentTab === 'notes') {
+        area.innerHTML = `
+          <div class="ctrl-row-3">
+            <input id="note-subject" placeholder="Subject (ex: OS)" />
+            <input id="note-topic" placeholder="Topic (ex: Deadlocks)" />
+            <button class="go-btn" onclick="askNotes()">Go</button>
+          </div>`;
+      } else if (currentTab === 'coding') {
+        area.innerHTML = `
+          <div class="ctrl-row-3">
+            <select id="code-course">
+              <option value="Java">Java</option>
+              <option value="Python">Python</option>
+              <option value="Data Structures (DSA)">DSA</option>
+              <option value="AI / ML">AI / ML</option>
+            </select>
+            <select id="code-day">${daysOpts}</select>
+            <button class="go-btn" onclick="askCoding()">Load</button>
+          </div>`;
+      } else if (currentTab === 'spoken') {
+        area.innerHTML = `
+          <div class="ctrl-row-3">
+            <select id="spoken-day">${daysOpts}</select>
+            <select id="spoken-mode">
+              <option value="Daily Lesson">Daily Lesson</option>
+              <option value="Interview Prep">Interview Prep</option>
+            </select>
+            <button class="go-btn" onclick="askSpoken()">Start</button>
+          </div>`;
+      } else if (currentTab === 'chat') {
+        area.innerHTML = `
+          <div class="mode-pills">
+            <button class="pill ${chatMode==='university'?'active':''}" onclick="setChatMode('university')">🏫 ${userData.uni} Chat</button>
+            button class="pill ${chatMode==='global'?'active':''}" onclick="setChatMode('global')">🌍 Global Students Chat</button>
+          </div>`;
+      }
+    }
+
+    // ================= AI BACKEND CALL =================
+    async function callAI(prompt, imageBase64 = null) {
+      if (!checkAccess()) return;
+      const box = document.getElementById('output-box');
+      if (!box) return;
+      box.innerHTML = '⏳ AI generating fresh response...';
+
+      const lang = document.getElementById('lang-select').value;
+      const context = `Student: ${userData.name}, University: ${userData.uni}, Branch: ${userData.branch}, State: ${userData.state}, Academic Year: ${userData.academicYear} (use latest/fresh syllabus for ${userData.academicYear}). Reply Language: ${lang}.`;
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: `${context}\n\n${prompt}`, image: imageBase64 })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        box.textContent = data.reply;
+      } catch (err) {
+        box.textContent = '⚠️ Error: ' + err.message + '\n(Vercel lo GEMINI_API_KEY set chesaro ledo check cheyandi.)';
+      }
+    }
+
+    function askNotes() {
+      const sub = document.getElementById('note-subject').value.trim();
+      const top = document.getElementById('note-topic').value.trim();
+      if (!sub || !top) return alert('Subject & Topic rendoo enter cheyandi!');
+      callAI(`Give clear, exam-ready B.Tech notes for Subject: ${sub}, Topic: ${top}. Include key points, simple explanation, and 1 example.`);
+    }
+
+    function askCoding() {
+      const course = document.getElementById('code-course').value;
+      const day = document.getElementById('code-day').value;
+      callAI(`Teach a 60-day structured coding class for ${course} - ${day}. Include concept explanation, 1 clean code example, and 1 practice question.`);
+    }
+
+    function askSpoken() {
+      const day = document.getElementById('spoken-day').value;
+      const mode = document.getElementById('spoken-mode').value;
+      callAI(`Provide a Spoken English ${mode} for ${day} tailored for B.Tech students. Include useful sentences, pronunciation/usage tips, and a short practice task.`);
+    }
+
+    // ================= VOICE & CAMERA =================
+    function startVoice() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) return alert('Voice recognition ee browser lo support ledu.');
+      const btn = document.getElementById('voice-btn');
+      const rec = new SpeechRec();
+      rec.lang = 'en-IN';
+      rec.start();
+      btn.classList.add('listening');
+      btn.textContent = '🔴 Listening...';
+
+      rec.onresult = (e) => {
+        const text = e.results[0][0].transcript;
+        if (currentTab === 'chat') {
+          document.getElementById('chat-text').value = text;
+        } else {
+          callAI(`Student asked a voice doubt: "${text}". Explain clearly in simple steps.`);
         }
-        function handleKeyPress(event) { if (event.key === "Enter") { sendMessage(); } }
-        function appendMessage(text, className) {
-            const chatBox = document.getElementById("chatBox");
-            const messageDiv = document.createElement("div");
-            const uniqueId = "msg-" + Date.now();
-            messageDiv.id = uniqueId; messageDiv.className = `msg ${className}`; messageDiv.innerText = text;
-            chatBox.appendChild(messageDiv); chatBox.scrollTop = chatBox.scrollHeight;
-            return uniqueId;
-        }
-    </script>
+      };
+      rec.onend = () => {
+        btn.classList.remove('listening');
+        btn.textContent = '🎤 Voice Doubt';
+      };
+    }
+
+    function handleCamera(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const base64 = reader.result.split(',')[1];
+        callAI('Read this image/notes/question carefully and explain the answer clearly step by step.', base64);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ================= STUDENT CHAT =================
+    function setChatMode(mode) {
+      chatMode = mode;
+      renderControls();
+      renderChat();
+    }
+
+    function renderChat() {
+      const key = `eduai_chat_${chatMode}`;
+      const msgs = JSON.parse(localStorage.getItem(key) || '[{"user":"System","text":"Welcome! Ikkada doubts, English practice, or exam badhalu share chesukondi 😄"}]');
+      const screen = document.getElementById('main-screen');
+      screen.innerHTML = `
+        <div class="chat-wrap">
+          <div class="chat-msgs" id="chat-msgs">
+            ${msgs.map(m => `<div class="msg ${m.user===userData.name?'me':''}"><small>${m.user}</small>${m.text}</div>`).join('')}
+          </div>
+          <div class="chat-input-row">
+            <input id="chat-text" placeholder="Message rayandi..." onkeypress="if(event.key==='Enter') sendChat()" />
+            <button class="go-btn" onclick="sendChat()">Send</button>
+          </div>
+        </div>`;
+      const box = document.getElementById('chat-msgs');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendChat() {
+      const input = document.getElementById('chat-text');
+      const text = input.value.trim();
+      if (!text) return;
+      const key = `eduai_chat_${chatMode}`;
+      const msgs = JSON.parse(localStorage.getItem(key) || '[]');
+      msgs.push({ user: userData.name, text });
+      localStorage.setItem(key, JSON.stringify(msgs));
+      renderChat();
+    }
+  </script>
 </body>
 </html>
