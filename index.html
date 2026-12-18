@@ -481,7 +481,7 @@
 
     // ================= AI BACKEND CALL =================
     async function callAI(prompt, imageBase64 = null) {
-      if (!checkAccess()) return;
+      // if (!checkAccess()) return;
       const box = document.getElementById('output-box');
       if (!box) return;
       box.innerHTML = '⏳ AI generating fresh response...';
@@ -592,6 +592,22 @@
       msgs.push({ user: userData.name, text });
       localStorage.setItem(key, JSON.stringify(msgs));
       renderChat();
+    }
+    function showCourseSyllabus(courseKey) {
+  const list = courseSyllabus[courseKey];
+  if (!list) return;
+  const screen = document.getElementById('output-box') || document.getElementById('main-screen');
+  if (!screen) return;
+  screen.innerHTML = `
+    <div style="padding:12px;">
+      <h2 style="margin-bottom:12px; text-transform:uppercase; color:#38bdf8;">${courseKey} — 60 Days Syllabus</h2>
+      ${list.map((topic, i) => `
+        <div style="padding:10px 12px; margin-bottom:8px; background:#1e293b; border:1px solid #334155; border-radius:8px; color:#f8fafc; font-size:14px;">
+          <b>Day ${i + 1}:</b> ${topic.replace(/^Day \d+:\s*/i, '')}
+        </div>
+      `).join('')}
+    </div>
+  `;
     }
   </script>
   <script src="syllabus.js"></script>
