@@ -614,44 +614,50 @@
 
 function readClassAloud() {
   const btn = document.getElementById('listenBtn');
-  
-  // ఆల్రెడీ చదువుతుంటే ఆపేయడానికి
+
   if (isSpeaking) {
     window.speechSynthesis.cancel();
     isSpeaking = false;
-    btn.innerText = '🔊 Listen Class';
+    btn.innerText = '🔊 Listen';
     btn.style.background = '#10b981';
     return;
   }
 
-  // స్క్రీన్ మీద ఉన్న అవుట్‌పుట్ టెక్స్ట్‌ని తీసుకోవడానికి
   const box = document.getElementById('output-box') || document.getElementById('main-screen');
   if (!box || !box.innerText.trim()) {
-    alert('ముందు ఏదైనా క్లాస్ లోడ్ చెయ్ మామ!');
+    alert('Mundu edaina class load chey mama!');
     return;
   }
 
-  // **, ###, `` లాంటి సింబల్స్ వాయిస్‌లో చదవకుండా క్లీన్ చేయడం
   let cleanText = box.innerText
     .replace(/```[\s\S]*?```/g, ' Code example shown on screen. ')
     .replace(/[#*_`]/g, '');
 
   const speech = new SpeechSynthesisUtterance(cleanText);
-  speech.lang = 'en-IN'; // Indian English (ఇంగ్లీష్ + టెంగ్లిష్ బాగా చదువుతుంది)
-  speech.rate = 0.95;    // స్పీడ్ (1.0 నార్మల్, 0.95 కొంచెం క్లియర్‌గా)
+  speech.lang = 'en-IN';
+  speech.rate = 1.0;
+
+  const voices = window.speechSynthesis.getVoices();
+  const bestVoice =
+    voices.find(v => v.name.includes('Google') && v.lang === 'en-IN') ||
+    voices.find(v => v.name.includes('Google') && v.lang === 'en-US') ||
+    voices.find(v => v.lang === 'en-IN') ||
+    voices.find(v => v.lang.startsWith('en'));
+
+  if (bestVoice) speech.voice = bestVoice;
 
   speech.onend = () => {
     isSpeaking = false;
-    btn.innerText = '🔊 Listen Class';
+    btn.innerText = '🔊 Listen';
     btn.style.background = '#10b981';
   };
 
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(speech);
   isSpeaking = true;
-  btn.innerText = '⏹ Stop Voice';
+  btn.innerText = '⏹ Stop';
   btn.style.background = '#ef4444';
-      }
+    }
   </script>
   <script src="syllabus.js"></script>
 </body>
