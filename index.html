@@ -294,6 +294,7 @@
     <!-- Bottom Voice & Camera Bar -->
     <div class="bottombar">
       <button class="action-btn voice-btn" id="voice-btn" onclick="startVoice()">🎤 Voice Doubt</button>
+      
       <button class="action-btn cam-btn" onclick="document.getElementById('cam-input').click()">📷 Camera Scan</button>
       <input type="file" id="cam-input" accept="image/*" capture="environment" style="display:none" onchange="handleCamera(this)" />
     </div>
@@ -318,7 +319,7 @@
       </button>
     </div>
   </div>
-
+<button class="action-btn" id="listenBtn" onclick="readClassAloud()" style="background:#10b981; color:#fff;">🔊 Listen</button>
   <script>
     let currentTab = 'notes';
     let chatMode = 'university';
@@ -609,6 +610,48 @@
     </div>
   `;
     }
+    let isSpeaking = false;
+
+function readClassAloud() {
+  const btn = document.getElementById('listenBtn');
+  
+  // ఆల్రెడీ చదువుతుంటే ఆపేయడానికి
+  if (isSpeaking) {
+    window.speechSynthesis.cancel();
+    isSpeaking = false;
+    btn.innerText = '🔊 Listen Class';
+    btn.style.background = '#10b981';
+    return;
+  }
+
+  // స్క్రీన్ మీద ఉన్న అవుట్‌పుట్ టెక్స్ట్‌ని తీసుకోవడానికి
+  const box = document.getElementById('output-box') || document.getElementById('main-screen');
+  if (!box || !box.innerText.trim()) {
+    alert('ముందు ఏదైనా క్లాస్ లోడ్ చెయ్ మామ!');
+    return;
+  }
+
+  // **, ###, `` లాంటి సింబల్స్ వాయిస్‌లో చదవకుండా క్లీన్ చేయడం
+  let cleanText = box.innerText
+    .replace(/```[\s\S]*?```/g, ' Code example shown on screen. ')
+    .replace(/[#*_`]/g, '');
+
+  const speech = new SpeechSynthesisUtterance(cleanText);
+  speech.lang = 'en-IN'; // Indian English (ఇంగ్లీష్ + టెంగ్లిష్ బాగా చదువుతుంది)
+  speech.rate = 0.95;    // స్పీడ్ (1.0 నార్మల్, 0.95 కొంచెం క్లియర్‌గా)
+
+  speech.onend = () => {
+    isSpeaking = false;
+    btn.innerText = '🔊 Listen Class';
+    btn.style.background = '#10b981';
+  };
+
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(speech);
+  isSpeaking = true;
+  btn.innerText = '⏹ Stop Voice';
+  btn.style.background = '#ef4444';
+      }
   </script>
   <script src="syllabus.js"></script>
 </body>
