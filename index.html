@@ -294,9 +294,9 @@
     <!-- Bottom Voice & Camera Bar -->
     <div class="bottombar">
       <button class="action-btn voice-btn" id="voice-btn" onclick="startVoice()">🎤 Voice Doubt</button>
-      
       <button class="action-btn cam-btn" onclick="document.getElementById('cam-input').click()">📷 Camera Scan</button>
-      <input type="file" id="cam-input" accept="image/*" capture="environment" style="display:none" onchange="handleCamera(this)" />
+<button class="action-btn" id="listenBtn" onclick="readClassAloud()" style="background:#10b981; color:#fff;">🔊 Listen</button>
+<input type="file" id="cam-input" accept="image/*" capture="environment" style="display:none" onchange="handleCamera(this)" />
     </div>
   </section>
 
@@ -319,7 +319,7 @@
       </button>
     </div>
   </div>
-<button class="action-btn" id="listenBtn" onclick="readClassAloud()" style="background:#10b981; color:#fff;">🔊 Listen</button>
+
   <script>
     let currentTab = 'notes';
     let chatMode = 'university';
