@@ -260,12 +260,16 @@
   <!-- ================= PAGE 3: SINGLE-SCREEN DASHBOARD ================= -->
   <section id="page-dash" class="page">
     <!-- Top Bar -->
-    <div class="topbar">
-      <select id="lang-select" title="Language">
-        <option value="Telugu + English (Simple)">తెలుగు + Eng</option>
-        <option value="English">English</option>
-        <option value="Telugu">తెలుగు</option>
-      </select>
+  <div class="topbar">
+    <select id="lang-select" title="Language">
+      <option value="Telugu + English (Simple)">తెలుగు + Eng</option>
+      <option value="English">English</option>
+      <option value="Telugu">తెలుగు</option>
+      <option value="Hindi">हिन्दी (Hindi)</option>
+      <option value="Tamil">தமிழ் (Tamil)</option>
+      <option value="Kannada">ಕನ್ನಡ (Kannada)</option>
+      <option value="Malayalam">മലയാളം (Malayalam)</option>
+    </select>
       <div class="topbar-title">Edu<span>AI</span> <span class="trial-badge" id="trial-status">Day 1 Free</span></div>
       <button class="profile-btn" onclick="openProfile()">👤 Profile</button>
     </div>
@@ -610,9 +614,9 @@
     </div>
   `;
     }
-    let isSpeaking = false;
+   let isSpeaking = false;
 
-function readClassAloud() {
+async function readClassAloud() {
   const btn = document.getElementById('listenBtn');
 
   if (isSpeaking) {
@@ -625,24 +629,76 @@ function readClassAloud() {
 
   const box = document.getElementById('output-box') || document.getElementById('main-screen');
   if (!box || !box.innerText.trim()) {
-    alert('Mundu edaina class load chey mama!');
+    alert('ముందు ఏదైనా క్లాస్ లోడ్ చెయ్ మామ!');
     return;
   }
 
-  let cleanText = box.innerText
-    .replace(/```[\s\S]*?```/g, ' Code example shown on screen. ')
-    .replace(/[#*_`]/g, '');
+  const langSelect = document.getElementById('lang-select');
+  const selectedLang = langSelect ? langSelect.value : 'English';
 
-  const speech = new SpeechSynthesisUtterance(cleanText);
-  speech.lang = 'en-IN';
-  speech.rate = 1.0;
+  let voiceCode = 'en-IN';
+  let promptLang = 'simple conversational English';
+
+  if (selectedLang === 'Telugu') {
+    voiceCode = 'te-IN';
+    promptLang = 'simple natural spoken Telugu (తెలుగు లిపిలో మాత్రమే)';
+  } else if (selectedLang.includes('Telugu + English')) {
+    voiceCode = 'te-IN';
+    promptLang = 'friendly Tenglish (Telugu mixed with simple English words, written in Telugu script so the voice reads it clearly)';
+  } else if (selectedLang === 'Hindi') {
+    voiceCode = 'hi-IN';
+    promptLang = 'simple spoken Hindi (हिन्दी में)';
+  } else if (selectedLang === 'Tamil') {
+    voiceCode = 'ta-IN';
+    promptLang = 'simple spoken Tamil (தமிழில்)';
+  } else if (selectedLang === 'Kannada') {
+    voiceCode = 'kn-IN';
+    promptLang = 'simple spoken Kannada (ಕನ್ನಡದಲ್ಲಿ)';
+  } else if (selectedLang === 'Malayalam') {
+    voiceCode = 'ml-IN';
+    promptLang = 'simple spoken Malayalam (മലയാളത്തിൽ)';
+  }
+
+  btn.innerText = '⏳ Thinking...';
+  btn.style.background = '#f59e0b';
+
+  try {
+    const prompt = `You are a friendly Indian teacher speaking directly to a student. Do NOT read the text verbatim. Explain the core concept of the following lesson in 5 to 6 simple sentences with a quick relatable example, using ONLY ${promptLang}. Do NOT use markdown, symbols, asterisks, bullet points, or code blocks.\n\nLesson:\n${box.innerText.slice(0, 1500)}`;
+
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt })
+    });
+
+    const data = await res.json();
+    const explainText = (data.reply || box.innerText)
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/[#*_`]/g, '')
+      .trim();
+
+    speakText(explainText, voiceCode, btn);
+  } catch (err) {
+    const fallbackText = box.innerText
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/[#*_`]/g, '')
+      .trim();
+    speakText(fallbackText, voiceCode, btn);
+  }
+}
+
+function speakText(text, voiceCode, btn) {
+  window.speechSynthesis.cancel();
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang = voiceCode;
+  speech.rate = 0.95;
 
   const voices = window.speechSynthesis.getVoices();
   const bestVoice =
-    voices.find(v => v.name.includes('Google') && v.lang === 'en-IN') ||
-    voices.find(v => v.name.includes('Google') && v.lang === 'en-US') ||
-    voices.find(v => v.lang === 'en-IN') ||
-    voices.find(v => v.lang.startsWith('en'));
+    voices.find(v => v.name.includes('Google') && v.lang === voiceCode) ||
+    voices.find(v => v.lang === voiceCode) ||
+    voices.find(v => v.lang.startsWith(voiceCode.split('-')[0])) ||
+    voices.find(v => v.lang === 'en-IN');
 
   if (bestVoice) speech.voice = bestVoice;
 
@@ -652,12 +708,17 @@ function readClassAloud() {
     btn.style.background = '#10b981';
   };
 
-  window.speechSynthesis.cancel();
+  speech.onerror = () => {
+    isSpeaking = false;
+    btn.innerText = '🔊 Listen';
+    btn.style.background = '#10b981';
+  };
+
   window.speechSynthesis.speak(speech);
   isSpeaking = true;
   btn.innerText = '⏹ Stop';
   btn.style.background = '#ef4444';
-    }
+    } 
   </script>
   <script src="syllabus.js"></script>
 </body>
