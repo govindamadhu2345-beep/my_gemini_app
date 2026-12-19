@@ -615,6 +615,8 @@
   `;
     }
    let isSpeaking = false;
+let speechChunks = [];
+let currentChunk = 0;
 
 async function readClassAloud() {
   const btn = document.getElementById('listenBtn');
@@ -622,6 +624,7 @@ async function readClassAloud() {
   if (isSpeaking) {
     window.speechSynthesis.cancel();
     isSpeaking = false;
+    speechChunks = [];
     btn.innerText = '🔊 Listen';
     btn.style.background = '#10b981';
     return;
@@ -663,7 +666,7 @@ async function readClassAloud() {
   btn.style.background = '#f59e0b';
 
   try {
-    const prompt = `You are a friendly Indian teacher speaking directly to a student. Do NOT read the text verbatim. Explain the core concept of the following lesson in 5 to 6 simple sentences with a quick relatable example, using ONLY ${promptLang}. Do NOT use markdown, symbols, asterisks, bullet points, or code blocks.\n\nLesson:\n${box.innerText.slice(0, 1500)}`;
+    const prompt = `You are a friendly Indian teacher speaking directly to a student. Do NOT read the text verbatim. Explain the core concept of the following lesson in 6 to 8 simple sentences with a quick relatable example, using ONLY ${promptLang}. Do NOT use markdown, symbols, asterisks, bullet points, or code blocks.\n\nLesson:\n${box.innerText.slice(0, 1500)}`;
 
     const res = await fetch('/api/chat', {
       method: 'POST',
@@ -689,9 +692,10 @@ async function readClassAloud() {
 
 function speakText(text, voiceCode, btn) {
   window.speechSynthesis.cancel();
-  const speech = new SpeechSynthesisUtterance(text);
-  speech.lang = voiceCode;
-  speech.rate = 0.95;
+
+  // ఆగిపోకుండా ఉండటానికి చిన్న వాక్యాలుగా (chunks) విడగొట్టడం
+  speechChunks = text.match(/[^.!?।\n]+[.!?।\n]*/g) || [text];
+  currentChunk = 0;
 
   const voices = window.speechSynthesis.getVoices();
   const bestVoice =
@@ -700,25 +704,44 @@ function speakText(text, voiceCode, btn) {
     voices.find(v => v.lang.startsWith(voiceCode.split('-')[0])) ||
     voices.find(v => v.lang === 'en-IN');
 
-  if (bestVoice) speech.voice = bestVoice;
-
-  speech.onend = () => {
-    isSpeaking = false;
-    btn.innerText = '🔊 Listen';
-    btn.style.background = '#10b981';
-  };
-
-  speech.onerror = () => {
-    isSpeaking = false;
-    btn.innerText = '🔊 Listen';
-    btn.style.background = '#10b981';
-  };
-
-  window.speechSynthesis.speak(speech);
   isSpeaking = true;
   btn.innerText = '⏹ Stop';
   btn.style.background = '#ef4444';
-    } 
+
+  function playNextChunk() {
+    if (!isSpeaking || currentChunk >= speechChunks.length) {
+      isSpeaking = false;
+      btn.innerText = '🔊 Listen';
+      btn.style.background = '#10b981';
+      return;
+    }
+
+    const chunkText = speechChunks[currentChunk].trim();
+    currentChunk++;
+
+    if (!chunkText) {
+      playNextChunk();
+      return;
+    }
+
+    const speech = new SpeechSynthesisUtterance(chunkText);
+    speech.lang = voiceCode;
+    speech.rate = 0.95;
+    if (bestVoice) speech.voice = bestVoice;
+
+    speech.onend = () => {
+      playNextChunk();
+    };
+
+    speech.onerror = () => {
+      playNextChunk();
+    };
+
+    window.speechSynthesis.speak(speech);
+  }
+
+  playNextChunk();
+    }
   </script>
   <script src="syllabus.js"></script>
 </body>
